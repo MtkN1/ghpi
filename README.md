@@ -6,7 +6,46 @@ Generate a static [Simple Repository](https://packaging.python.org/en/latest/spe
 from GitHub Releases. The HTML links directly to release assets, so builds
 only fetch release metadata.
 
-## Build an index
+## Build an index with GitHub Actions
+
+The composite action reads releases from the current repository and writes
+the index to `site/simple/`. It sets up uv and runs the Python package from
+the same Git revision in an isolated environment. No checkout or Python
+setup is required in the calling workflow.
+
+```yaml
+name: Build package index
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: MtkN1/ghpi@main
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+```
+
+This example uploads a Pages artifact. To publish it, add a deployment job
+as shown in [our Pages workflow](.github/workflows/pages.yml). The action
+does not deploy or change releases. For reproducible builds, replace `main`
+with a commit SHA or a release tag containing the action. The initial
+`v0.0.1` release predates the action.
+
+| Input | Default | Purpose |
+| --- | --- | --- |
+| `repository` | `github.repository` | Repository to read, in `owner/repo` format |
+| `output-dir` | `site/simple` | Dedicated index directory inside the caller's workspace |
+| `token` | `github.token` | Token with contents read access to the source repository |
+
+For another private repository, supply a token that can read its releases.
+Anyone who can view the index can see the asset names and URLs. Downloading
+private assets still requires authorization.
+
+## Build an index with Python
 
 ```python
 import os
@@ -91,7 +130,7 @@ dependencies and verify that Python imports the freshly installed copy of ghpi.
 ## Releasing ghpi
 
 ghpi distributes its own packages through GitHub Releases. The **Pages**
-workflow runs ghpi from the checkout to build the index under `/simple/`.
+workflow uses the local action (`uses: ./`) to build the index under `/simple/`.
 It can run independently of the release process.
 
 ### Repository setup
@@ -104,8 +143,8 @@ It can run independently of the release process.
 
 ### Release a version
 
-1. Run **Prepare Release** on `main` and select a bump. For the first release,
-   choose `minor` to go from `0.0.0` to `0.1.0`. For a release candidate,
+1. Run **Prepare Release** on `main` and select a bump. The Python package
+   and action share a release tag. For a release candidate,
    choose `minor+rc` (e.g. `0.1.1` → `0.2.0rc1`), then `rc` for another
    candidate or `stable` to finalize it.
 2. Review the PR from `release/v<version>-<run>-<attempt>`, for example

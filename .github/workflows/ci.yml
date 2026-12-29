@@ -26,6 +26,18 @@ jobs:
           version: "0.14.0"
       - run: uv run --locked ruff check
 
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: ghpi-action
+      - uses: ./ghpi-action
+        with:
+          output-dir: test site/simple
+      - run: test -s "test site/simple/index.html"
+
   format:
     runs-on: ubuntu-latest
     steps:
