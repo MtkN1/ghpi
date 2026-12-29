@@ -1,25 +1,11 @@
-"""Build and verify ghpi's GitHub Pages site."""
+"""Verify the generated index and write ghpi's GitHub Pages landing page."""
 
 import os
 from pathlib import Path
 
-import httpx2
 
-import ghpi
-
-
-def build_site(
-    repository: str,
-    output_dir: Path,
-    *,
-    token: str | None = None,
-    release_tag: str | None = None,
-    client: httpx2.Client | None = None,
-) -> None:
-    index = output_dir / "simple"
-    ghpi.build(repository, output_dir=index, token=token, client=client)
-
-    page = index / "ghpi/index.html"
+def finish_site(output_dir: Path, *, release_tag: str | None = None) -> None:
+    page = output_dir / "simple/ghpi/index.html"
     if not page.is_file():
         raise ValueError("No published ghpi distributions found")
     if release_tag:
@@ -37,9 +23,4 @@ def build_site(
 
 
 if __name__ == "__main__":
-    build_site(
-        os.environ["GITHUB_REPOSITORY"],
-        Path("site"),
-        token=os.environ["GITHUB_TOKEN"],
-        release_tag=os.environ.get("RELEASE_TAG"),
-    )
+    finish_site(Path("site"), release_tag=os.environ.get("RELEASE_TAG"))

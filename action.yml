@@ -1,0 +1,30 @@
+name: ghpi
+description: Build a Python Simple Repository from GitHub Release assets
+
+inputs:
+  repository:
+    description: GitHub repository to read in owner/repo format
+    default: ${{ github.repository }}
+  output-dir:
+    description: Directory for the Simple Repository, relative to the workspace
+    default: site/simple
+  token:
+    description: GitHub token with read access to the repository contents
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: "0.14.0"
+        enable-cache: false
+    - name: Build the Simple Repository
+      shell: bash
+      env:
+        GHPI_REPOSITORY: ${{ inputs.repository }}
+        GHPI_OUTPUT_DIR: ${{ inputs.output-dir }}
+        GHPI_TOKEN: ${{ inputs.token }}
+      run: |
+        uv run --project "$GITHUB_ACTION_PATH" --isolated --locked --no-dev --python 3.13 \
+          python -I "$GITHUB_ACTION_PATH/scripts/action.py"
