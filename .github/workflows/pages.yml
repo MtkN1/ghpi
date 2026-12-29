@@ -30,26 +30,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-        run: |
-          uv run --locked --no-dev python - <<'PY'
-          import os
-          from pathlib import Path
-
-          import ghpi
-
-          ghpi.build(os.environ["GITHUB_REPOSITORY"], output_dir="site/simple",
-                     token=os.environ["GITHUB_TOKEN"])
-          page = Path("site/simple/ghpi/index.html")
-          if not page.exists():
-              raise SystemExit("No published ghpi distributions found")
-          if tag := os.environ.get("RELEASE_TAG"):
-              version = tag.removeprefix("v")
-              html = page.read_text(encoding="utf-8")
-              for suffix in ("-py3-none-any.whl", ".tar.gz"):
-                  if f">ghpi-{version}{suffix}</a>" not in html:
-                      raise SystemExit("The new release is missing from the index")
-          PY
-          echo '<!doctype html><title>ghpi</title><a href="simple/">Simple index</a>' > site/index.html
+        run: uv run --locked --no-dev python scripts/pages.py
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
